@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Space Defender</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: #000;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: Arial, sans-serif;
+            overflow: hidden;
+        }
+        
+        #gameContainer {
+            text-align: center;
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+        }
+        
+        #gameCanvas {
+            border: 2px solid #fff;
+            background: linear-gradient(to bottom, #000428, #004e92);
+            max-width: 100%;
+            height: auto;
+        }
+        
+        #gameInfo {
+            color: white;
+            margin: 10px 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        
+        #score, #bestScore {
+            font-size: 18px;
+            font-weight: bold;
+            margin: 5px;
+        }
+        
+        #bestScore {
+            color: #ffff00;
+        }
+        
+        #instructions {
+            color: #ccc;
+            margin: 10px 0;
+            font-size: 12px;
+        }
+        
+        #gameOver {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-size: 24px;
+            font-weight: bold;
+            text-align: center;
+            display: none;
+            background: rgba(0, 0, 0, 0.9);
+            padding: 20px;
+            border-radius: 10px;
+            border: 2px solid #fff;
+        }
+        
+        #settingsMenu {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            background: rgba(0, 0, 0, 0.95);
+            padding: 30px;
+            border-radius: 15px;
+            border: 2px solid #fff;
+            text-align: center;
+            z-index: 100;
+        }
+        
+        #settingsMenu h2 {
+            margin-top: 0;
+            color: #00ff00;
+        }
+        
+        .setting-item {
+            margin: 20px 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .toggle-switch {
+            position: relative;
+            width: 60px;
+            height: 30px;
+            background: #ccc;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        
+        .toggle-switch.active {
+            background: #00ff00;
+        }
+        
+        .toggle-slider {
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            width: 24px;
+            height: 24px;
+            background: white;
+            border-radius: 50%;
+            transition: transform 0.3s;
+        }
+        
+        .toggle-switch.active .toggle-slider {
+            transform: translateX(30px);
+        }
+        
+        .btn {
+            background: #00ff00;
+            color: #000;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            margin: 10px;
+        }
+        
+        .btn:hover {
+            background: #00cc00;
+        }
+        
+        /* Mobile Controls */
+        #mobileControls {
+            display: none;
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 120px;
+            background: rgba(0, 0, 0, 0.8);
+            border-top: 2px solid #fff;
+        }
+        
+        .control-area {
+            position: absolute;
+            bottom: 20px;
+        }
+        
+        #leftControl, #rightControl {
+            width: 80px;
+            height: 80px;
+            background: rgba(255, 255, 255, 0.2);
+            border: 2px solid #fff;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-size: 24px;
+            font-weight: bold;
+            user-select: none;
+            touch-action: manipulation;
+        }
+        
+        #leftControl {
+            left: 20px;
+        }
+        
+        #rightControl {
+            right: 20px;
+        }
+        
+        #shootControl {
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100px;
+            height: 80px;
+            background: rgba(255, 0, 0, 0.3);
+            border: 2px solid #ff0000;
+            border-radius: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-size: 16px;
+            font-weight: bold;
+            user-select: none;
+            touch-action: manipulation;
+        }
+        
+        .control-pressed {
+            background: rgba(255, 255, 255, 0.5) !important;
+            transform: scale(0.95);
+        }
+        
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            #gameCanvas {
+                width: 100vw;
+                height: 60vh;
+                max-width: none;
+            }
+            
+            #mobileControls {
+                display: block;
+            }
+            
+            #instructions {
+                display: none;
+            }
+            
+            #gameInfo {
+                font-size: 14px;
+                padding: 0 10px;
+            }
+        }
+        
+        @media (max-height: 600px) {
+            #gameCanvas {
+                height: 50vh;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas" width="800" height="600"></canvas>
+        <div id="gameInfo">
+            <div id="score">Score: 0</div>
+            <div id="bestScore">Best: 0</div>
+        </div>
+        <div id="instructions">
+            Use A/D or Arrow Keys to move • SPACE to shoot • Defend your tank!
+        </div>
+        <div id="gameOver">
+            <div>GAME OVER</div>
+            <div style="font-size: 16px; margin: 10px 0;">Final Score: <span id="finalScore">0</span></div>
+            <div style="font-size: 14px; margin-top: 10px;">Press R to restart or tap here</div>
+        </div>
+        
+        <!-- Settings Menu -->
+        <div id="settingsMenu">
+            <h2>🚀 SPACE DEFENDER 🚀</h2>
+            <div class="setting-item">
+                <span>Sound Effects:</span>
+                <div class="toggle-switch active" id="soundToggle">
+                    <div class="toggle-slider"></div>
+                </div>
+            </div>
+            <div class="setting-item">
+                <span>Mobile Controls:</span>
+                <div class="toggle-switch" id="mobileToggle">
+                    <div class="toggle-slider"></div>
+                </div>
+            </div>
+            <div class="setting-item">
+                <span>Show FPS:</span>
+                <div class="toggle-switch" id="fpsToggle">
+                    <div class="toggle-slider"></div>
+                </div>
+            </div>
+            <div style="margin: 30px 0;">
+                <div style="color: #ffff00; margin-bottom: 10px;">Best Score: <span id="menuBestScore">0</span></div>
+            </div>
+            <button class="btn" id="startGameBtn">START GAME</button>
+            <button class="btn" id="resetScoreBtn">RESET BEST SCORE</button>
+        </div>
+    </div>
+    
+    <!-- Mobile Controls -->
+    <div id="mobileControls">
+        <div class="control-area" id="leftControl">←</div>
+        <div class="control-area" id="rightControl">→</div>
+        <div class="control-area" id="shootControl">SHOOT</div>
+    </div>
+    
+    <script src="game.js"></script>
+</body>
+</html>
